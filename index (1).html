@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Shelf</title>
+<meta name="description" content="A personal reading log.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23f6f1e5'/%3E%3Crect x='7' y='6' width='5' height='20' rx='1' fill='%238f3a2c'/%3E%3Crect x='13.5' y='6' width='5' height='20' rx='1' fill='%232f4739'/%3E%3Crect x='20' y='6' width='5' height='20' rx='1' fill='%2338506b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,400&family=Libre+Franklin:wght@400;500&display=swap" rel="stylesheet">
+
+</head>
+<body>
+<style>
+  :root {
+    --paper:  #f6f1e5;
+    --card:   #fdfbf4;
+    --ink:    #221f19;
+    --ink-2:  #5e584b;
+    --ink-3:  #6f6a54;
+    --rule:   #ded4bf;
+    --hair:   #ebe3d2;
+    --accent: #8f3a2c;
+
+    --shelf-hi:  #d8c6a4;
+    --shelf-mid: #bfa77f;
+    --shelf-lo:  #a38a62;
+
+    /* Newsreader is drawn for editorial text and carries optical sizes;
+       Libre Franklin is a Franklin Gothic revival, for labels and chrome */
+    --display: 'Newsreader', Georgia, 'Times New Roman', serif;
+    --body:    'Newsreader', Georgia, 'Times New Roman', serif;
+    --ui:      'Libre Franklin', system-ui, -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 0 0 60px;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  /* a whisper of paper tooth over the cream */
+  .grain {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: .055;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .wrap { max-width: 940px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  /* ---------- masthead ---------- */
+
+  .kicker {
+    font-family: var(--ui);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .28em;
+    text-transform: uppercase;
+    color: var(--accent);
+    padding: 44px 0 0;
+    margin: 0;
+  }
+  .rail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 26px;
+    padding: 8px 0 16px;
+  }
+  .rail h1 {
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: clamp(38px, 7vw, 62px);
+    line-height: .98;
+    letter-spacing: -.018em;
+    margin: 0;
+  }
+  .stats {
+    font-family: var(--ui);
+    font-size: 11.5px;
+    color: var(--ink-2);
+    letter-spacing: .02em;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  .stats b { font-weight: 500; color: var(--ink); }
+
+  /* the double hairline is the one bit of newspaper furniture worth keeping */
+  .doubled { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; }
+
+  /* ---------- controls ---------- */
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    align-items: center;
+    padding: 20px 0 30px;
+  }
+  .seg { display: flex; border: 1px solid var(--rule); border-radius: 2px; overflow: hidden; }
+  .seg button {
+    font-family: var(--ui);
+    font-size: 10.5px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    padding: 8px 14px;
+    background: transparent;
+    color: var(--ink-2);
+    border: 0;
+    cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+
+  select, input[type="search"] {
+    font-family: var(--ui);
+    font-size: 11.5px;
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    padding: 8px 9px;
+  }
+  input[type="search"] { flex: 1 1 160px; min-width: 130px; }
+  input[type="search"]::placeholder { color: var(--ink-3); }
+  select { cursor: pointer; }
+  select:disabled { opacity: .45; cursor: default; }
+
+  .add {
+    font-family: var(--ui);
+    font-size: 10.5px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    padding: 9px 18px;
+    background: var(--accent);
+    color: var(--card);
+    border: 0;
+    border-radius: 2px;
+    cursor: pointer;
+    margin-left: auto;
+  }
+  .add:hover { background: #a04434; }
+
+  /* ---------- the shelf ---------- */
+
+  .shelf {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    align-content: flex-start;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0, transparent 236px,
+      var(--shelf-hi) 236px, var(--shelf-hi) 238px,
+      var(--shelf-mid) 238px, var(--shelf-mid) 243px,
+      var(--shelf-lo) 243px, var(--shelf-lo) 245px
+    );
+    min-height: 245px;
+  }
+  .slot {
+    height: 245px;
+    padding: 0 1px 9px;
+    display: flex;
+    align-items: flex-end;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .spine {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 2px 2px 0 0;
+    transform-origin: bottom center;
+    transition: transform .18s ease, box-shadow .18s ease;
+    box-shadow:
+      1px 0 2px rgba(60, 44, 20, .28),
+      inset -3px 0 6px rgba(20, 12, 4, .26),
+      inset 2px 0 2px rgba(255, 246, 224, .1);
+    overflow: hidden;
+  }
+  .slot:hover .spine, .slot:focus-visible .spine {
+    transform: translateY(-13px) rotate(-2deg);
+    box-shadow: 3px 8px 16px rgba(60, 44, 20, .34);
+  }
+  .spine-text {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 13.5px;
+    line-height: 1.12;
+    letter-spacing: .01em;
+    color: rgba(250, 243, 226, .95);
+    text-shadow: 0 1px 0 rgba(20, 12, 4, .4);
+    max-height: 91%;
+    overflow: hidden;
+    padding: 9px 0;
+    white-space: nowrap;
+  }
+  .spine-text .by { font-size: 10.5px; font-style: italic; opacity: .68; }
+  .band { position: absolute; left: 0; right: 0; height: 1px; background: rgba(250, 243, 226, .34); }
+  .band.t { top: 15px; }
+  .band.b { bottom: 26px; }
+  .spine-stars {
+    position: absolute; bottom: 7px; left: 0; right: 0;
+    text-align: center; font-size: 7px; letter-spacing: -.5px;
+    color: rgba(250, 243, 226, .7); line-height: 1;
+  }
+
+  /* genre sections read as editorial subheads */
+  .plate {
+    width: 100%;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 30px 0 7px;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 2px;
+    font-family: var(--ui);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .plate:first-child { padding-top: 0; }
+  .plate .n { margin-left: auto; color: var(--ink-3); letter-spacing: .08em; }
+
+  .empty {
+    width: 100%; height: 236px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink-3);
+  }
+  .empty p { margin: 0; font-family: var(--display); font-style: italic; font-size: 17px; }
+
+  /* ---------- covers ---------- */
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 30px 20px; }
+  .card { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; color: inherit; }
+  .cover {
+    aspect-ratio: 2 / 3;
+    border-radius: 1px 3px 3px 1px;
+    box-shadow: -2px 0 0 rgba(60, 44, 20, .2), 3px 5px 13px rgba(60, 44, 20, .22);
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px 13px; overflow: hidden;
+    transition: transform .18s ease;
+  }
+  .card:hover .cover, .card:focus-visible .cover { transform: translateY(-5px); }
+  .cover img { width: 100%; height: 100%; object-fit: cover; }
+  .cover span {
+    font-family: var(--display); font-size: 15px; line-height: 1.28;
+    color: rgba(250, 243, 226, .96); text-align: center;
+  }
+  .card h3 { font-family: var(--display); font-weight: 400; font-size: 15px; margin: 11px 0 1px; line-height: 1.25; }
+  .card .meta { font-family: var(--ui); font-size: 10.5px; color: var(--ink-2); letter-spacing: .02em; }
+  .card .rate { color: var(--accent); font-size: 11px; letter-spacing: 1px; margin-top: 2px; }
+
+  /* ---------- record card ---------- */
+
+  .scrim {
+    position: fixed; inset: 0;
+    background: rgba(34, 31, 25, .5);
+    backdrop-filter: blur(2px);
+    display: flex; align-items: flex-start; justify-content: center;
+    padding: 30px 16px; overflow-y: auto; z-index: 20;
+  }
+  .circ {
+    background: var(--card);
+    width: 100%; max-width: 540px;
+    padding: 32px 32px 26px;
+    border-radius: 2px;
+    box-shadow: 0 20px 60px rgba(34, 31, 25, .3);
+  }
+  .circ.small { max-width: 430px; }
+  .circ-head {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+    border-bottom: 1px solid var(--ink);
+    padding-bottom: 12px; margin-bottom: 20px;
+  }
+  .circ-head .label {
+    font-family: var(--ui); font-size: 9.5px; font-weight: 500; letter-spacing: .24em;
+    text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 7px;
+  }
+  .circ-head h2 {
+    font-family: var(--display); font-weight: 400; font-size: 30px;
+    line-height: 1.1; margin: 0; letter-spacing: -.014em;
+  }
+  .circ-head .author { font-family: var(--display); font-style: italic; font-size: 16px; color: var(--ink-2); margin-top: 6px; }
+  .x { background: none; border: 0; font-size: 24px; line-height: 1; cursor: pointer; color: var(--ink-3); padding: 0 2px; }
+
+  .rows { display: grid; grid-template-columns: 108px 1fr; gap: 13px 16px; align-items: baseline; }
+  .rows dt {
+    font-family: var(--ui); font-size: 9.5px; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--ink-3);
+  }
+  .rows dd { margin: 0; font-family: var(--display); font-size: 15px; }
+  .rows dd.notes { font-size: 15.5px; line-height: 1.6; white-space: pre-wrap; }
+  .stars-big { color: var(--accent); font-size: 17px; letter-spacing: 3px; }
+
+  .nav {
+    display: flex; align-items: center; justify-content: center; gap: 18px;
+    margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--hair);
+  }
+  .arrow {
+    background: none; border: 1px solid var(--rule); color: var(--ink);
+    width: 36px; height: 30px; border-radius: 2px; cursor: pointer; font-size: 12px; line-height: 1;
+  }
+  .arrow:hover:not(:disabled) { background: var(--paper); }
+  .arrow:disabled { opacity: .3; cursor: default; }
+  .count { font-family: var(--ui); font-size: 10px; letter-spacing: .14em; color: var(--ink-3); }
+
+  .circ-actions { display: flex; gap: 9px; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--hair); }
+  .btn {
+    font-family: var(--ui); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase;
+    padding: 9px 17px; border-radius: 2px; cursor: pointer;
+    border: 1px solid var(--ink); background: var(--ink); color: var(--card);
+  }
+  .btn.ghost { background: transparent; color: var(--ink); border-color: var(--rule); }
+  .btn.danger { background: transparent; border-color: var(--accent); color: var(--accent); margin-left: auto; }
+  .btn.small { padding: 7px 12px; font-size: 9.5px; }
+  .btn:hover { opacity: .84; }
+
+  /* ---------- form ---------- */
+
+  .form { display: grid; gap: 15px; }
+  .field { display: grid; gap: 6px; }
+  .field > label {
+    font-family: var(--ui); font-size: 9.5px; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--ink-3);
+  }
+  .form input, .form textarea, .lookup input {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    color: var(--ink);
+    font-family: var(--display); font-size: 15px;
+    padding: 9px 10px; width: 100%; border-radius: 2px;
+  }
+  .form textarea { resize: vertical; min-height: 80px; line-height: 1.55; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+  .seg.pick { width: fit-content; }
+  .seg.pick button { padding: 8px 13px; }
+
+  .star-pick { display: flex; gap: 4px; }
+  .star-pick button {
+    background: none; border: 0; cursor: pointer; font-size: 25px; line-height: 1;
+    color: var(--rule); padding: 0 1px;
+  }
+  .star-pick button.on { color: var(--accent); }
+  .err { font-family: var(--ui); font-size: 11px; color: var(--accent); }
+
+  /* ---------- lookup ---------- */
+
+  .lookup { display: flex; gap: 9px; }
+  .lookup input { flex: 1; }
+  .lookup .btn { white-space: nowrap; }
+  .status {
+    font-family: var(--display); font-size: 15px; color: var(--ink-2);
+    padding: 18px 0 4px; line-height: 1.6;
+  }
+  .status b { font-weight: 400; font-style: italic; color: var(--accent); }
+
+  .results { margin: 16px 0 0; max-height: 46vh; overflow-y: auto; }
+  .result {
+    display: flex; gap: 14px; align-items: center; width: 100%;
+    padding: 11px 4px; background: none; border: 0; cursor: pointer;
+    text-align: left; color: var(--ink);
+    border-bottom: 1px solid var(--hair);
+  }
+  .result:hover, .result:focus-visible { background: var(--paper); }
+  .thumb {
+    width: 34px; height: 50px; flex: 0 0 34px;
+    background: var(--hair);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden; border-radius: 1px;
+  }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .result .rt { font-family: var(--display); font-size: 16px; line-height: 1.2; }
+  .result .ra { font-family: var(--ui); font-size: 10.5px; color: var(--ink-2); margin-top: 4px; }
+  .manual {
+    font-family: var(--ui); font-size: 10.5px; letter-spacing: .06em;
+    background: none; border: 0; border-bottom: 1px solid var(--accent);
+    color: var(--accent); cursor: pointer; padding: 0 0 1px; margin-top: 18px;
+  }
+
+  .covers { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; min-height: 4px; }
+  .cover-opt {
+    flex: 0 0 auto; width: 44px; height: 64px; padding: 0;
+    border: 2px solid transparent; border-radius: 1px;
+    background: var(--hair); cursor: pointer; overflow: hidden;
+  }
+  .cover-opt img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cover-opt[aria-pressed="true"] { border-color: var(--accent); }
+  .cover-opt.none {
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--ui); font-size: 8.5px; letter-spacing: .06em;
+    color: var(--ink-3); text-transform: uppercase; line-height: 1.3;
+  }
+  .cover-row { display: flex; gap: 8px; }
+  .cover-row input { flex: 1; }
+  .hint { font-family: var(--ui); font-size: 10.5px; color: var(--ink-3); }
+  .linkout {
+    display: inline-block; font-family: var(--ui); font-size: 10.5px;
+    letter-spacing: .12em; text-transform: uppercase; color: var(--accent);
+    border-bottom: 1px solid var(--accent); text-decoration: none; padding-bottom: 1px;
+  }
+
+  /* ---------- footer ---------- */
+
+  footer {
+    display: flex; flex-wrap: wrap; gap: 16px; align-items: center;
+    margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--rule);
+    font-family: var(--ui); font-size: 10.5px; color: var(--ink-3); letter-spacing: .02em;
+  }
+  footer button {
+    font-family: var(--ui); font-size: 10.5px; letter-spacing: .02em;
+    background: none; border: 0; border-bottom: 1px solid var(--rule);
+    color: var(--ink-2); cursor: pointer; padding: 0 0 1px;
+  }
+  footer button:hover { color: var(--accent); border-color: var(--accent); }
+
+  .toast {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: var(--card);
+    font-family: var(--ui); font-size: 11px; letter-spacing: .04em;
+    padding: 10px 18px; border-radius: 2px; z-index: 40;
+    box-shadow: 0 6px 18px rgba(34, 31, 25, .28);
+  }
+
+  @media (max-width: 560px) {
+    .rows { grid-template-columns: 1fr; gap: 5px 0; }
+    .rows dd { margin-bottom: 10px; }
+    .two { grid-template-columns: 1fr; }
+    .stats { margin-left: 0; white-space: normal; }
+    .add { margin-left: 0; width: 100%; }
+    .circ { padding: 24px 20px 20px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+    .slot:hover .spine, .slot:focus-visible .spine { transform: translateY(-8px); }
+  }
+</style>
+
+<script>
+/* ============================================================================
+   WHERE YOUR BOOKS ARE SAVED
+
+   Leave the two lines below as they are and the site saves to this browser
+   only, which is fine if you use one computer.
+
+   Fill them in with your Supabase details and your shelf syncs across every
+   device, and anyone visiting can read it while only you can change it.
+   Setup instructions came with this file.
+   ========================================================================= */
+
+const SUPABASE_URL = 'PASTE_YOUR_PROJECT_URL_HERE';
+const SUPABASE_KEY = 'PASTE_YOUR_ANON_KEY_HERE';
+
+/* -------------------------------------------------------------------------- */
+
+const SYNCED = /^https:\/\/.+\.supabase\.co\/?$/.test(SUPABASE_URL) && SUPABASE_KEY.length > 40;
+const API = SUPABASE_URL.replace(/\/$/, '');
+const TOKENS = 'bookshelf:auth';
+
+/* a local mirror, so the shelf still draws if the network is down */
+const cache = {
+  ok: (() => { try { localStorage.setItem('__t','1'); localStorage.removeItem('__t'); return true; }
+               catch (e) { return false; } })(),
+  mem: new Map(),
+  get(k) { return this.ok ? localStorage.getItem(k) : (this.mem.has(k) ? this.mem.get(k) : null); },
+  set(k, v) { this.ok ? localStorage.setItem(k, v) : this.mem.set(k, v); },
+  drop(k) { this.ok ? localStorage.removeItem(k) : this.mem.delete(k); }
+};
+
+let session = null;
+try { session = JSON.parse(cache.get(TOKENS) || 'null'); } catch (e) { session = null; }
+
+const signedIn = () => !!(session && session.access_token);
+const canEdit = () => !SYNCED || signedIn();
+
+function keepSession(s) {
+  session = s;
+  if (s) cache.set(TOKENS, JSON.stringify(s)); else cache.drop(TOKENS);
+}
+
+async function authCall(grant, body) {
+  const r = await fetch(`${API}/auth/v1/token?grant_type=${grant}`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error_description || data.msg || 'Sign in failed');
+  return data;
+}
+
+const signIn = (email, password) =>
+  authCall('password', { email, password }).then(d => { keepSession(d); return d; });
+
+/* access tokens expire after an hour, so refresh once before giving up */
+async function refresh() {
+  if (!session || !session.refresh_token) return false;
+  try { keepSession(await authCall('refresh_token', { refresh_token: session.refresh_token })); return true; }
+  catch (e) { keepSession(null); return false; }
+}
+
+async function rest(path, init = {}, retry = true) {
+  const headers = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...(init.headers || {}) };
+  if (signedIn()) headers.Authorization = `Bearer ${session.access_token}`;
+  const r = await fetch(`${API}/rest/v1/${path}`, { ...init, headers });
+  if (r.status === 401 && retry && await refresh()) return rest(path, init, false);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.status === 204 ? null : r.json();
+}
+
+/* Inside Claude the host supplies window.storage. Everywhere else this stands in,
+   keeping the same shape: get() throws when a key is absent, set() persists. */
+if (!window.storage) {
+  window.storage = {
+    async get(k) {
+      if (SYNCED) {
+        try {
+          const rows = await rest(`store?key=eq.${encodeURIComponent(k)}&select=value`);
+          if (rows && rows.length) { cache.set(k, rows[0].value); return { key: k, value: rows[0].value }; }
+          throw new Error('no such key');
+        } catch (e) {
+          /* offline: fall through to whatever we last saw */
+          const v = cache.get(k);
+          if (v === null) throw new Error('no such key');
+          return { key: k, value: v };
+        }
+      }
+      const v = cache.get(k);
+      if (v === null) throw new Error('no such key');
+      return { key: k, value: v };
+    },
+    async set(k, v) {
+      cache.set(k, v);
+      if (SYNCED) {
+        if (!signedIn()) throw new Error('Sign in to make changes.');
+        await rest('store', {
+          method: 'POST',
+          headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+          body: JSON.stringify({ key: k, value: v })
+        });
+      }
+      return { key: k, value: v };
+    }
+  };
+}
+</script>
+
+<div class="grain" aria-hidden="true"></div>
+
+<div class="wrap">
+  <p class="kicker">A Reading Log</p>
+  <div class="rail">
+    <h1>My Shelf</h1>
+    <div class="stats" id="stats"></div>
+  </div>
+  <div class="doubled"></div>
+
+  <div class="controls">
+    <div class="seg" role="group" aria-label="View">
+      <button id="v-shelf" aria-pressed="true">Shelf</button>
+      <button id="v-grid" aria-pressed="false">Covers</button>
+    </div>
+    <select id="status" aria-label="Which list">
+      <option value="read">Read</option>
+      <option value="reading">Currently reading</option>
+      <option value="want">Want to read</option>
+    </select>
+    <select id="sort" aria-label="Sort by">
+      <option value="finished">Newest read</option>
+      <option value="oldest">Oldest read</option>
+      <option value="rating">Highest rated</option>
+      <option value="genre">Genre</option>
+      <option value="author">Author</option>
+      <option value="title">Title</option>
+      <option value="pages">Longest</option>
+    </select>
+    <select id="genre" aria-label="Filter by genre"><option value="">All genres</option></select>
+    <select id="minrate" aria-label="Minimum rating">
+      <option value="0">Any rating</option>
+      <option value="5">5 stars</option>
+      <option value="4">4+ stars</option>
+      <option value="3">3+ stars</option>
+    </select>
+    <input type="search" id="q" placeholder="Search title or author" aria-label="Search">
+    <button class="add" id="addBtn">Add a book</button>
+  </div>
+
+  <div id="view"></div>
+
+  <footer>
+    <span id="note">Spine thickness follows page count, cloth colour follows genre.</span>
+    <button id="records">Records</button>
+    <button id="auth" hidden>Sign in</button>
+    <span id="who"></span>
+    <button id="export">Download as JSON</button>
+    <button id="import">Load from JSON</button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </footer>
+</div>
+
+<div id="modal"></div>
+<div id="toast"></div>
+
+<script>
+const KEY = 'bookshelf:library';
+const ROOM_KEY = 'bookshelf:room';
+
+const CLOTH = [
+  ['#6e2b2b', '#4d1c1c'], ['#2f4739', '#1f3126'], ['#8c5a16', '#63400f'],
+  ['#38506b', '#26374b'], ['#4a3350', '#332238'], ['#235f5c', '#16403e'],
+  ['#8c4520', '#632f15'], ['#5d5a3f', '#41402c'], ['#7a2f45', '#561e2f'],
+  ['#2b4a5e', '#1c3341'], ['#6b5a1f', '#4a3d13'], ['#3f5730', '#2a3b20'],
+  ['#54345c', '#3a2340'], ['#1f3a5f', '#142742']
+];
+
+const GENRES = ['Literary fiction','Science fiction','Fantasy','Mystery','Thriller','Horror','Romance',
+  'Historical fiction','Short stories','Poetry','Essays','Biography','Memoir','History','Science',
+  'Philosophy','Psychology','Business','Economics','Finance','Politics','True crime','Travel',
+  'Self-help','Technology','Nonfiction'];
+const GENRE_ORDER = [...GENRES].sort();
+
+const STATUS = {
+  read:    { short: 'Read',    label: 'Read' },
+  reading: { short: 'Reading', label: 'Currently reading' },
+  want:    { short: 'Want',    label: 'Want to read' }
+};
+
+let books = [];
+let view = 'shelf';
+let sortBy = 'finished';
+let minRate = 0;
+let genreFilter = '';
+let statusFilter = 'read';
+let query = '';
+let ready = false;
+let cardId = null;
+const ROOM_DEFAULTS = { playlist: '' };
+let room = { ...ROOM_DEFAULTS };
+
+/* ---------- helpers ---------- */
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function hash(s) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+
+/* nudge a hex toward white (pct > 0) or black (pct < 0) */
+function shade(hex, pct) {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = sh => {
+    const v = (n >> sh) & 255;
+    const out = Math.round(v + (pct / 100) * (pct > 0 ? 255 - v : v));
+    return Math.max(0, Math.min(255, out)).toString(16).padStart(2, '0');
+  };
+  return '#' + ch(16) + ch(8) + ch(0);
+}
+
+/* Genre picks the binding cloth, so a genre-sorted shelf reads as colour blocks.
+   Known genres key off alphabetical position, and each pass through the palette
+   is bound a shade darker, so distant genres stay distinguishable. */
+function cloth(b) {
+  const g = (b.genre || '').trim();
+  const known = GENRE_ORDER.indexOf(g);
+  const n = g ? (known >= 0 ? known : hash(g.toLowerCase()) + 7) : hash(b.title + b.author);
+  const [c1, c2] = CLOTH[n % CLOTH.length];
+  const lap = -20 * Math.min(2, Math.floor(n / CLOTH.length) % 3);
+  const jitter = (hash(b.title + b.author) % 9) - 4;
+  return [shade(c1, lap + jitter), shade(c2, lap + jitter)];
+}
+
+const spineW = b => Math.max(17, Math.min(68, Math.round((Number(b.pages) || 260) / 11)));
+const spineH = b => 190 + (hash(b.title) % 5) * 10;
+const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+
+function fmtDate(d) {
+  if (!d) return '—';
+  const p = d.split('-');
+  if (p.length !== 3) return d;
+  const m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${m[+p[1] - 1]} ${+p[2]}, ${p[0]}`;
+}
+
+function toast(msg) {
+  $('toast').innerHTML = `<div class="toast">${esc(msg)}</div>`;
+  setTimeout(() => { $('toast').innerHTML = ''; }, 2200);
+}
+
+/* ---------- storage ---------- */
+
+async function load() {
+  try {
+    const r = await window.storage.get(KEY);
+    books = r && r.value ? JSON.parse(r.value) : [];
+  } catch (e) {
+    books = [];
+  }
+  /* books saved before the three lists existed are all read books */
+  books.forEach(b => { if (!STATUS[b.status]) b.status = 'read'; });
+
+  room = { ...ROOM_DEFAULTS };
+  try {
+    const r = await window.storage.get(ROOM_KEY);
+    if (r && r.value) room = { ...ROOM_DEFAULTS, ...JSON.parse(r.value) };
+  } catch (e) { /* first visit, or storage unavailable */ }
+
+  ready = true;
+  applyPermissions();
+  render();
+}
+
+async function save() {
+  try {
+    await window.storage.set(KEY, JSON.stringify(books));
+  } catch (e) {
+    toast(signedIn() || !SYNCED ? 'Could not save. Your last change may be lost.' : 'Sign in to make changes.');
+  }
+}
+
+async function saveRoom() {
+  try {
+    await window.storage.set(ROOM_KEY, JSON.stringify(room));
+  } catch (e) {
+    toast('Could not save that.');
+  }
+}
+
+/* ---------- data shaping ---------- */
+
+function visible() {
+  const q = query.trim().toLowerCase();
+  const out = books.filter(b =>
+    (b.status || 'read') === statusFilter &&
+    (b.rating || 0) >= minRate &&
+    (!genreFilter || (b.genre || '') === genreFilter) &&
+    (!q || b.title.toLowerCase().includes(q) || (b.author || '').toLowerCase().includes(q))
+  );
+  const byDate = (a, b) => (a.finished || '') < (b.finished || '') ? -1 : 1;
+  const sorters = {
+    finished: (a, b) => byDate(b, a),
+    oldest: byDate,
+    rating: (a, b) => (b.rating || 0) - (a.rating || 0) || byDate(b, a),
+    /* collation puts punctuation before letters, so an empty-string sentinel
+       cannot be relied on to push unlabelled books to the end */
+    genre: (a, b) => {
+      const ga = (a.genre || '').trim(), gb = (b.genre || '').trim();
+      if (!ga !== !gb) return ga ? -1 : 1;
+      return ga.localeCompare(gb) || a.title.localeCompare(b.title);
+    },
+    author: (a, b) => (a.author || '').localeCompare(b.author || ''),
+    title: (a, b) => a.title.localeCompare(b.title),
+    pages: (a, b) => (Number(b.pages) || 0) - (Number(a.pages) || 0)
+  };
+  return out.sort(sorters[sortBy]);
+}
+
+/* ---------- render ---------- */
+
+function renderStats() {
+  const read = books.filter(b => (b.status || 'read') === 'read');
+  const n = read.length;
+  const rated = read.filter(b => b.rating > 0);
+  const avg = rated.length ? (rated.reduce((s, b) => s + b.rating, 0) / rated.length).toFixed(1) : '—';
+  const pages = read.reduce((s, b) => s + (Number(b.pages) || 0), 0);
+  const others = ['reading', 'want']
+    .map(k => [k, books.filter(b => b.status === k).length])
+    .filter(([, c]) => c > 0)
+    .map(([k, c]) => `<b>${c}</b> ${k === 'reading' ? 'reading' : 'to read'}`);
+  $('stats').innerHTML = n
+    ? `<b>${n}</b> ${n === 1 ? 'volume' : 'volumes'} &nbsp;·&nbsp; avg <b>${avg}</b>★ &nbsp;·&nbsp; <b>${pages.toLocaleString()}</b> pages`
+      + (others.length ? ` &nbsp;·&nbsp; ${others.join(' &nbsp;·&nbsp; ')}` : '')
+    : (books.length ? 'Nothing read yet' : 'Nothing shelved yet');
+}
+
+function renderGenreFilter() {
+  const found = [...new Set(books.filter(b => (b.status || 'read') === statusFilter)
+    .map(b => (b.genre || '').trim()).filter(Boolean))].sort();
+  const sel = $('genre');
+  if (genreFilter && !found.includes(genreFilter)) genreFilter = '';
+  sel.innerHTML = `<option value="">All genres</option>` +
+    found.map(g => `<option value="${esc(g)}"${g === genreFilter ? ' selected' : ''}>${esc(g)}</option>`).join('');
+  sel.disabled = found.length === 0;
+}
+
+function spines(list) {
+  return `<div class="shelf">${list.map(b => {
+    const [c1, c2] = cloth(b);
+    const author = b.author ? ` <span class="by">${esc(b.author)}</span>` : '';
+    const w = spineW(b);
+    return `<button class="slot" data-id="${b.id}" title="${esc(b.title)}">
+      <div class="spine" style="width:${w}px;height:${spineH(b)}px;
+        background:linear-gradient(to right,${c2} 0%,${c1} 22%,${c1} 74%,${c2} 100%)">
+        <span class="band t"></span><span class="band b"></span>
+        <span class="spine-text" style="${w < 26 ? 'font-size:11px' : ''}">${esc(b.title)}${w > 30 ? author : ''}</span>
+        ${b.rating ? `<span class="spine-stars">${'★'.repeat(b.rating)}</span>` : ''}
+      </div>
+    </button>`;
+  }).join('')}</div>`;
+}
+
+function renderShelf(list) {
+  if (!list.length) return emptyState();
+  if (sortBy !== 'genre') return spines(list);
+
+  const groups = [];
+  list.forEach(b => {
+    const g = (b.genre || '').trim() || 'Unfiled';
+    const last = groups[groups.length - 1];
+    if (last && last.g === g) last.items.push(b);
+    else groups.push({ g, items: [b] });
+  });
+  return groups.map(gr =>
+    `<div class="plate">${esc(gr.g)}<span class="n">${gr.items.length}</span></div>${spines(gr.items)}`
+  ).join('');
+}
+
+function renderGrid(list) {
+  if (!list.length) return emptyState();
+  return `<div class="grid">${list.map(b => {
+    const [c1, c2] = cloth(b);
+    const art = b.cover ? `<img src="${esc(b.cover)}" alt="">` : `<span>${esc(b.title)}</span>`;
+    return `<button class="card" data-id="${b.id}">
+      <div class="cover" style="background:linear-gradient(135deg,${c1},${c2})">${art}</div>
+      <h3>${esc(b.title)}</h3>
+      <div class="meta">${esc(b.author || '—')}</div>
+      <div class="meta">${esc(b.genre || '')}</div>
+      <div class="meta rate">${b.rating ? stars(b.rating) : ''}</div>
+    </button>`;
+  }).join('')}</div>`;
+}
+
+function emptyState() {
+  const any = books.some(b => (b.status || 'read') === statusFilter);
+  const msg = any ? 'No books match those filters.'
+    : statusFilter === 'read' ? 'An empty shelf. Search for the last book you finished.'
+    : statusFilter === 'reading' ? 'Nothing part-read right now.'
+    : 'Nothing stacked up to read yet.';
+  return `<div class="shelf"><div class="empty"><p>${msg}</p></div></div>`;
+}
+
+function render() {
+  if (!ready) return;
+  renderStats();
+  renderGenreFilter();
+  const list = visible();
+  $('view').innerHTML = view === 'shelf' ? renderShelf(list) : renderGrid(list);
+  $('view').querySelectorAll('[data-id]').forEach(el => el.onclick = () => openCard(el.dataset.id));
+}
+
+/* ---------- book lookup ---------- */
+
+/* Google Books is the primary source: it allows browser requests, is fast, needs
+   no key, and returns covers directly. Open Library is kept as a second opinion,
+   but it now rate-limits anonymous callers to one request a second and cannot be
+   identified from a browser, so it cannot be relied on alone. */
+
+const COVER = 'https://covers.openlibrary.org/b/';
+
+class HttpError extends Error {
+  constructor(status) { super('HTTP ' + status); this.status = status; }
+}
+
+async function fetchJSON(url, ms = 12000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const r = await fetch(url, { signal: ctrl.signal });
+    if (!r.ok) throw new HttpError(r.status);
+    return await r.json();
+  } finally { clearTimeout(timer); }
+}
+
+/* Google categories read general to specific, like
+   "Business & Economics / Corporate Finance", so the last segment is checked
+   first. Note that "nonfiction" has to be tested before "fiction", since one
+   contains the other. */
+const CATMAP = [
+  ['science fiction','Science fiction'], ['historical fiction','Historical fiction'],
+  ['true crime','True crime'], ['self-help','Self-help'], ['short stories','Short stories'],
+  ['autobiography','Memoir'], ['memoir','Memoir'], ['biography','Biography'],
+  ['nonfiction','Nonfiction'], ['non-fiction','Nonfiction'],
+  ['fantasy','Fantasy'], ['mystery','Mystery'], ['detective','Mystery'],
+  ['thriller','Thriller'], ['suspense','Thriller'], ['horror','Horror'],
+  ['romance','Romance'], ['poetry','Poetry'], ['essays','Essays'],
+  ['finance','Finance'], ['investing','Finance'], ['business','Business'],
+  ['economics','Economics'], ['management','Business'],
+  ['philosophy','Philosophy'], ['psychology','Psychology'],
+  ['political','Politics'], ['history','History'], ['travel','Travel'],
+  ['computers','Technology'], ['technology','Technology'],
+  ['science','Science'], ['literary','Literary fiction'], ['fiction','Literary fiction']
+];
+
+function mapGenre(cats) {
+  const segments = [];
+  (cats || []).forEach(c =>
+    String(c).split('/').reverse().forEach(p => segments.push(p.trim().toLowerCase())));
+  for (const seg of segments)
+    for (const [needle, g] of CATMAP)
+      if (seg.includes(needle)) return g;
+  return '';
+}
+
+/* Open Library subjects are noisy ("New York Times bestseller"), so keep only
+   the first that matches a genre we actually use. */
+function pickGenre(subjects) {
+  const known = new Map(GENRES.map(g => [g.toLowerCase(), g]));
+  for (const s of subjects || []) {
+    const hit = known.get(String(s).trim().toLowerCase());
+    if (hit) return hit;
+  }
+  return '';
+}
+
+async function viaGoogle(q) {
+  const data = await fetchJSON(
+    `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=8&printType=books`);
+  return (data.items || []).map(it => {
+    const v = it.volumeInfo || {};
+    const img = v.imageLinks || {};
+    const thumb = img.thumbnail || img.smallThumbnail || '';
+    const isbns = (v.industryIdentifiers || [])
+      .filter(x => /ISBN/i.test(x.type)).map(x => x.identifier);
+    return {
+      title: v.subtitle ? `${v.title}: ${v.subtitle}` : (v.title || ''),
+      author: (v.authors || [])[0] || '',
+      year: String(v.publishedDate || '').slice(0, 4),
+      pages: v.pageCount || '',
+      genre: mapGenre(v.categories),
+      /* served over https and usable cross-origin as an image */
+      covers: thumb ? [thumb.replace(/^http:/, 'https:')] : [],
+      keys: isbns.slice(0, 6).map(i => `isbn/${i}`),
+      editions: 0
+    };
+  }).filter(r => r.title);
+}
+
+async function viaOpenLibrary(q) {
+  /* deliberately light: asking for subjects makes this query slow enough to time out */
+  const fields = 'title,author_name,first_publish_year,number_of_pages_median,cover_i,isbn,edition_count';
+  const data = await fetchJSON(
+    `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=8&fields=${fields}`);
+  return (data.docs || []).filter(d => d.title).map(d => ({
+    title: d.title,
+    author: (d.author_name || [])[0] || '',
+    year: d.first_publish_year || '',
+    pages: d.number_of_pages_median || '',
+    genre: pickGenre(d.subject),
+    covers: [],
+    keys: [
+      ...(d.cover_i ? [`id/${d.cover_i}`] : []),
+      ...(d.isbn || []).slice(0, 12).map(i => `isbn/${i}`)
+    ],
+    editions: d.edition_count || 1
+  }));
+}
+
+/* Try Google, then Open Library. Report what actually went wrong rather than
+   guessing, because the two failures need different responses from you. */
+async function lookup(q) {
+  let rateLimited = false, reached = false;
+  for (const source of [viaGoogle, viaOpenLibrary]) {
+    try {
+      const rows = await source(q);
+      reached = true;
+      if (rows.length) return { rows };
+    } catch (e) {
+      if (e instanceof HttpError) {
+        reached = true;
+        if (e.status === 429) rateLimited = true;
+      }
+    }
+  }
+  if (reached) return { rows: [], rateLimited };
+  return { rows: null };
+}
+
+const coverURLs = (keys, size = 'M') =>
+  [...new Set(keys)].map(k => `${COVER}${k}-${size}.jpg?default=false`);
+
+const candidatesFor = r => [...(r.covers || []), ...coverURLs(r.keys || [])];
+
+const coversFor = (title, author) =>
+  lookup(`${title} ${author}`.trim())
+    .then(({ rows }) => (rows || []).slice(0, 3).flatMap(candidatesFor))
+    .catch(() => []);
+
+/* ---------- search step ---------- */
+
+function openSearch(seed, status) {
+  $('modal').innerHTML = `<div class="scrim" data-scrim>
+    <div class="circ" role="dialog" aria-modal="true" aria-label="Find a book">
+      <div class="circ-head">
+        <div><span class="label">New entry</span><h2>Find a book</h2></div>
+        <button class="x" data-close aria-label="Close">&times;</button>
+      </div>
+      <div class="lookup">
+        <input id="s-q" type="text" placeholder="Title, or title and author" value="${esc(seed || '')}" autocomplete="off">
+        <button class="btn" id="s-go">Search</button>
+      </div>
+      <div id="s-out"></div>
+      <button class="manual" id="s-manual">Enter it manually instead</button>
+    </div>
+  </div>`;
+
+  wireModal();
+  $('s-manual').onclick = () => openForm(null, { title: $('s-q').value.trim(), status });
+
+  const go = async () => {
+    const q = $('s-q').value.trim();
+    if (!q) { $('s-q').focus(); return; }
+    const out = $('s-out');
+    out.innerHTML = `<div class="status">Searching…</div>`;
+
+    const { rows, rateLimited } = await lookup(q);
+
+    if (rows === null) {
+      out.innerHTML = `<div class="status"><b>Could not reach the book databases.</b>
+        Check your connection, then try again. You can always enter the book by hand below.</div>`;
+      return;
+    }
+    if (!rows.length) {
+      out.innerHTML = `<div class="status">${rateLimited
+        ? 'Too many searches too quickly. Wait a few seconds and try again.'
+        : `No matches for that. Try just the title, or add the author's last name.`}</div>`;
+      return;
+    }
+
+    const results = rows;
+    out.innerHTML = `<div class="results">${results.map((r, i) => {
+      const thumb = candidatesFor(r)[0];
+      return `<button class="result" data-i="${i}">
+          <span class="thumb">${thumb ? `<img src="${esc(thumb)}" alt="" onerror="this.remove()">` : ''}</span>
+          <span>
+            <span class="rt">${esc(r.title)}</span>
+            <span class="ra">${esc(r.author || 'Unknown author')}${r.year ? ` · ${r.year}` : ''}${r.pages ? ` · ${r.pages} pp` : ''}${r.genre ? ` · ${esc(r.genre)}` : ''}</span>
+          </span>
+        </button>`;
+    }).join('')}</div>`;
+
+    out.querySelectorAll('.result').forEach(el =>
+      el.onclick = () => openForm(null, { ...results[+el.dataset.i], status }));
+  };
+
+  $('s-go').onclick = go;
+  $('s-q').onkeydown = e => { if (e.key === 'Enter') go(); };
+  setTimeout(() => $('s-q').focus(), 30);
+  if (seed) go();
+}
+
+/* ---------- records ---------- */
+
+/* Spotify share links and URIs both carry the kind and the id */
+function spotifyRef(raw) {
+  const m = String(raw || '').match(/(?:open\.spotify\.com\/(?:intl-[a-z]{2}\/)?|spotify:)(playlist|album|track|artist)[\/:]([A-Za-z0-9]{15,})/);
+  return m ? { kind: m[1], id: m[2] } : null;
+}
+
+function openRecords() {
+  const ref = spotifyRef(room.playlist);
+  const body = ref
+    ? `<iframe src="https://open.spotify.com/embed/${ref.kind}/${ref.id}" width="100%" height="152"
+         style="border:0;border-radius:8px" loading="lazy"
+         allow="clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+         title="Spotify player"></iframe>
+       <div class="status">If the player will not load here, the link below always works.</div>
+       <a class="linkout" href="${esc(room.playlist)}" target="_blank" rel="noopener">Open in Spotify</a>`
+    : `<div class="field"><label for="r-url">Spotify link</label>
+         <input id="r-url" type="url" placeholder="https://open.spotify.com/playlist/..." autocomplete="off"></div>
+       <div class="status">Paste a playlist, album or track link. It is remembered for next time.</div>
+       <div class="err" id="r-err"></div>`;
+
+  $('modal').innerHTML = `<div class="scrim" data-scrim>
+    <div class="circ small" role="dialog" aria-modal="true" aria-label="Records">
+      <div class="circ-head">
+        <div><span class="label">Reading music</span><h2>Records</h2></div>
+        <button class="x" data-close aria-label="Close">&times;</button>
+      </div>
+      <div class="form">${body}</div>
+      <div class="circ-actions">
+        ${ref ? '<button class="btn ghost" data-clear>Change record</button>'
+              : '<button class="btn" data-save>Put it on</button>'}
+        <button class="btn ghost" data-close>Close</button>
+      </div>
+    </div>
+  </div>`;
+  wireModal();
+
+  const saveBtn = $('modal').querySelector('[data-save]');
+  if (saveBtn) saveBtn.onclick = async () => {
+    const val = $('r-url').value.trim();
+    if (!spotifyRef(val)) {
+      $('r-err').textContent = 'That does not look like a Spotify link. Copy it from Share, Copy link.';
+      return;
+    }
+    room.playlist = val;
+    await saveRoom();
+    openRecords();
+    toast('Record on');
+  };
+
+  const clearBtn = $('modal').querySelector('[data-clear]');
+  if (clearBtn) clearBtn.onclick = async () => {
+    room.playlist = '';
+    await saveRoom();
+    openRecords();
+  };
+
+  const input = $('r-url');
+  if (input) setTimeout(() => input.focus(), 30);
+}
+
+/* ---------- detail card ---------- */
+
+function openCard(id) {
+  const b = books.find(x => x.id === id);
+  if (!b) return;
+  cardId = id;
+
+  const list = visible();
+  const i = list.findIndex(x => x.id === id);
+  const prev = i > 0 ? list[i - 1] : null;
+  const next = i >= 0 && i < list.length - 1 ? list[i + 1] : null;
+  const nav = i < 0 ? '' : `<div class="nav">
+      <button class="arrow" data-prev ${prev ? '' : 'disabled'} aria-label="Previous book">&#10094;</button>
+      <span class="count">${i + 1} of ${list.length}</span>
+      <button class="arrow" data-next ${next ? '' : 'disabled'} aria-label="Next book">&#10095;</button>
+    </div>`;
+
+  $('modal').innerHTML = `<div class="scrim" data-scrim>
+    <div class="circ" role="dialog" aria-modal="true" aria-label="${esc(b.title)}">
+      <div class="circ-head">
+        <div>
+          <span class="label">${esc(STATUS[b.status] ? STATUS[b.status].label : 'Read')}</span>
+          <h2>${esc(b.title)}</h2>
+          ${b.author ? `<div class="author">${esc(b.author)}</div>` : ''}
+        </div>
+        <button class="x" data-close aria-label="Close">&times;</button>
+      </div>
+      <dl class="rows">
+        <dt>Rating</dt><dd class="stars-big">${b.rating ? stars(b.rating) : '<span class="hint">Unrated</span>'}</dd>
+        <dt>Finished</dt><dd>${fmtDate(b.finished)}</dd>
+        <dt>Genre</dt><dd>${esc(b.genre || '—')}</dd>
+        <dt>Pages</dt><dd>${b.pages ? Number(b.pages).toLocaleString() : '—'}</dd>
+        ${b.notes ? `<dt>Notes</dt><dd class="notes">${esc(b.notes)}</dd>` : ''}
+      </dl>
+      ${nav}
+      <div class="circ-actions">
+        ${canEdit() ? '<button class="btn" data-edit>Edit</button>' : ''}
+        <button class="btn ghost" data-close>Close</button>
+        ${canEdit() ? '<button class="btn danger" data-del>Remove</button>' : ''}
+      </div>
+    </div>
+  </div>`;
+  wireModal();
+  const ed = $('modal').querySelector('[data-edit]'), del = $('modal').querySelector('[data-del]');
+  if (ed) ed.onclick = () => openForm(b);
+  if (del) del.onclick = () => confirmDelete(b);
+  const p = $('modal').querySelector('[data-prev]'), n = $('modal').querySelector('[data-next]');
+  if (p && prev) p.onclick = () => openCard(prev.id);
+  if (n && next) n.onclick = () => openCard(next.id);
+}
+
+function confirmDelete(b) {
+  $('modal').querySelector('.circ-actions').innerHTML =
+    `<span class="err" style="align-self:center;flex:1">Remove &ldquo;${esc(b.title)}&rdquo;?</span>
+     <button class="btn ghost" data-keep>Keep</button>
+     <button class="btn danger" style="margin-left:0" data-yes>Remove</button>`;
+  $('modal').querySelector('[data-keep]').onclick = () => openCard(b.id);
+  $('modal').querySelector('[data-yes]').onclick = async () => {
+    books = books.filter(x => x.id !== b.id);
+    await save();
+    closeModal();
+    render();
+    toast('Removed');
+  };
+}
+
+/* ---------- add / edit form ---------- */
+
+function openForm(b, prefill) {
+  const isNew = !b;
+  const p = prefill || {};
+  const d = b || {
+    title: p.title || '', author: p.author || '', pages: p.pages || '', genre: p.genre || '',
+    rating: 0, finished: new Date().toISOString().slice(0, 10), cover: '', notes: '',
+    status: p.status || 'read'
+  };
+  let rating = d.rating || 0;
+  let status = d.status || p.status || 'read';
+  let candidates = (p.keys || p.covers) ? candidatesFor(p) : [];
+
+  const genreOptions = [...new Set([...books.map(x => (x.genre || '').trim()).filter(Boolean), ...GENRES])]
+    .sort().map(g => `<option value="${esc(g)}"></option>`).join('');
+
+  $('modal').innerHTML = `<div class="scrim" data-scrim>
+    <div class="circ" role="dialog" aria-modal="true" aria-label="${isNew ? 'Add a book' : 'Edit book'}">
+      <div class="circ-head">
+        <div>
+          <span class="label">${isNew ? 'New entry' : 'Editing'}</span>
+          <h2>${isNew ? 'Add a book' : esc(d.title)}</h2>
+        </div>
+        <button class="x" data-close aria-label="Close">&times;</button>
+      </div>
+      <div class="form">
+        <div class="field"><label>Which list</label>
+          <div class="seg pick" id="f-status">
+            ${Object.entries(STATUS).map(([k, v]) =>
+              `<button type="button" data-s="${k}" aria-pressed="${k === status}">${v.short}</button>`).join('')}
+          </div>
+        </div>
+        <div class="field"><label for="f-title">Title</label>
+          <input id="f-title" type="text" value="${esc(d.title)}" autocomplete="off"></div>
+        <div class="field"><label for="f-author">Author</label>
+          <input id="f-author" type="text" value="${esc(d.author)}" autocomplete="off"></div>
+        <div class="two">
+          <div class="field"><label for="f-pages">Pages</label>
+            <input id="f-pages" type="number" min="1" max="5000" value="${esc(d.pages)}"></div>
+          <div class="field"><label for="f-genre">Genre</label>
+            <input id="f-genre" type="text" list="genrelist" value="${esc(d.genre)}" autocomplete="off" placeholder="Sets the cloth colour">
+            <datalist id="genrelist">${genreOptions}</datalist></div>
+        </div>
+        <div class="two">
+          <div class="field"><label for="f-finished">Date finished</label>
+            <input id="f-finished" type="date" value="${esc(d.finished)}"></div>
+          <div class="field"><label>Rating</label>
+            <div class="star-pick" id="f-stars">
+              ${[1,2,3,4,5].map(i => `<button type="button" data-s="${i}" class="${i <= rating ? 'on' : ''}" aria-label="${i} stars">★</button>`).join('')}
+            </div></div>
+        </div>
+        <div class="field"><label for="f-cover">Cover</label>
+          <div class="covers" id="f-covers"></div>
+          <div class="cover-row">
+            <input id="f-cover" type="url" placeholder="Pick one above, or paste a URL" value="${esc(d.cover)}">
+            <button type="button" class="btn ghost small" id="f-find">Find covers</button>
+          </div></div>
+        <div class="field"><label for="f-notes">Notes</label>
+          <textarea id="f-notes" placeholder="What stuck with you.">${esc(d.notes)}</textarea></div>
+        <div class="err" id="f-err"></div>
+      </div>
+      <div class="circ-actions">
+        <button class="btn" data-save>${isNew ? 'Shelve it' : 'Save changes'}</button>
+        <button class="btn ghost" data-close>Cancel</button>
+      </div>
+    </div>
+  </div>`;
+
+  wireModal();
+
+  const spick = $('f-status');
+  spick.querySelectorAll('button').forEach(btn => btn.onclick = () => {
+    status = btn.dataset.s;
+    spick.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === btn));
+  });
+
+  const picker = $('f-stars');
+  picker.querySelectorAll('button').forEach(btn => btn.onclick = () => {
+    const v = +btn.dataset.s;
+    rating = rating === v ? 0 : v;
+    picker.querySelectorAll('button').forEach(x => x.classList.toggle('on', +x.dataset.s <= rating));
+  });
+
+  const strip = $('f-covers');
+
+  function paintCovers(urls) {
+    if (!urls.length) {
+      strip.innerHTML = `<span class="hint">No covers found. Paste a URL below if you want one.</span>`;
+      return;
+    }
+    const current = $('f-cover').value.trim();
+    strip.innerHTML = urls.map(u => `
+      <button type="button" class="cover-opt" data-u="${esc(u)}" aria-pressed="${u === current}" hidden>
+        <img src="${esc(u)}" alt="">
+      </button>`).join('') +
+      `<button type="button" class="cover-opt none" data-u="" aria-pressed="${!current}">No<br>cover</button>`;
+
+    let live = 0, settled = 0;
+    const imgs = strip.querySelectorAll('.cover-opt img');
+    imgs.forEach(img => {
+      const done = ok => {
+        settled++;
+        if (ok) { img.parentElement.hidden = false; live++; }
+        else img.parentElement.remove();
+        if (settled === imgs.length && live === 0) {
+          strip.insertAdjacentHTML('afterbegin', `<span class="hint">Cover images did not load here. Paste a URL below instead.</span>`);
+        }
+      };
+      if (img.complete) done(img.naturalWidth > 1);
+      else { img.onload = () => done(true); img.onerror = () => done(false); }
+    });
+
+    strip.querySelectorAll('.cover-opt').forEach(btn => btn.onclick = () => {
+      $('f-cover').value = btn.dataset.u;
+      strip.querySelectorAll('.cover-opt').forEach(x => x.setAttribute('aria-pressed', x === btn));
+    });
+  }
+
+  paintCovers(candidates);
+
+  $('f-find').onclick = async () => {
+    const t = $('f-title').value.trim();
+    if (!t) { $('f-err').textContent = 'Add a title first, then search for covers.'; return; }
+    $('f-err').textContent = '';
+    strip.innerHTML = `<span class="hint">Looking for covers…</span>`;
+    candidates = await coversFor(t, $('f-author').value.trim());
+    paintCovers(candidates);
+  };
+
+  $('f-cover').oninput = () => {
+    const v = $('f-cover').value.trim();
+    strip.querySelectorAll('.cover-opt').forEach(x => x.setAttribute('aria-pressed', x.dataset.u === v));
+  };
+
+  $('modal').querySelector('[data-save]').onclick = async () => {
+    const title = $('f-title').value.trim();
+    if (!title) { $('f-err').textContent = 'A book needs a title.'; $('f-title').focus(); return; }
+    const rec = {
+      id: isNew ? String(Date.now()) + hash(title) % 997 : b.id,
+      title,
+      author: $('f-author').value.trim(),
+      pages: $('f-pages').value ? Math.max(1, +$('f-pages').value) : '',
+      genre: $('f-genre').value.trim(),
+      status,
+      rating,
+      finished: $('f-finished').value,
+      cover: $('f-cover').value.trim(),
+      notes: $('f-notes').value.trim()
+    };
+    if (isNew) books.push(rec);
+    else books[books.findIndex(x => x.id === b.id)] = rec;
+    await save();
+    closeModal();
+    /* follow the book if it moved to a list you are not looking at */
+    if (rec.status !== statusFilter) {
+      statusFilter = rec.status;
+      $('status').value = rec.status;
+      genreFilter = '';
+    }
+    render();
+    toast(isNew ? 'Shelved' : 'Saved');
+  };
+
+  setTimeout(() => $('f-title').focus(), 30);
+}
+
+/* ---------- modal plumbing ---------- */
+
+function closeModal() { $('modal').innerHTML = ''; document.body.style.overflow = ''; cardId = null; }
+
+function wireModal() {
+  document.body.style.overflow = 'hidden';
+  const m = $('modal');
+  m.querySelectorAll('[data-close]').forEach(el => el.onclick = closeModal);
+  m.querySelector('[data-scrim]').onclick = e => { if (e.target.dataset.scrim !== undefined) closeModal(); };
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if ($('modal').innerHTML) closeModal(); return; }
+  if (!cardId || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+  const btn = $('modal').querySelector(e.key === 'ArrowLeft' ? '[data-prev]' : '[data-next]');
+  if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
+});
+
+/* ---------- signing in ---------- */
+
+/* Without Supabase there is nothing to sign in to, so the control stays hidden
+   and everything is editable, exactly as before. */
+function applyPermissions() {
+  const auth = $('auth');
+  auth.hidden = !SYNCED;
+  auth.textContent = signedIn() ? 'Sign out' : 'Sign in';
+  $('who').textContent = SYNCED && !signedIn() ? 'Viewing only' : '';
+  $('addBtn').hidden = !canEdit();
+  $('import').hidden = !canEdit();
+}
+
+function openSignIn() {
+  $('modal').innerHTML = `<div class="scrim" data-scrim>
+    <div class="circ small" role="dialog" aria-modal="true" aria-label="Sign in">
+      <div class="circ-head">
+        <div><span class="label">This shelf</span><h2>Sign in</h2></div>
+        <button class="x" data-close aria-label="Close">&times;</button>
+      </div>
+      <div class="form">
+        <div class="field"><label for="a-email">Email</label>
+          <input id="a-email" type="email" autocomplete="username"></div>
+        <div class="field"><label for="a-pass">Password</label>
+          <input id="a-pass" type="password" autocomplete="current-password"></div>
+        <div class="status">Anyone can read this shelf. Signing in lets you change it.</div>
+        <div class="err" id="a-err"></div>
+      </div>
+      <div class="circ-actions">
+        <button class="btn" data-go>Sign in</button>
+        <button class="btn ghost" data-close>Cancel</button>
+      </div>
+    </div>
+  </div>`;
+  wireModal();
+
+  const go = async () => {
+    const email = $('a-email').value.trim(), pass = $('a-pass').value;
+    if (!email || !pass) { $('a-err').textContent = 'Both fields are needed.'; return; }
+    $('a-err').textContent = 'Checking…';
+    try {
+      await signIn(email, pass);
+      closeModal();
+      applyPermissions();
+      await load();
+      toast('Signed in');
+    } catch (e) {
+      $('a-err').textContent = e.message;
+    }
+  };
+  $('modal').querySelector('[data-go]').onclick = go;
+  $('a-pass').onkeydown = e => { if (e.key === 'Enter') go(); };
+  setTimeout(() => $('a-email').focus(), 30);
+}
+
+/* ---------- controls ---------- */
+
+$('v-shelf').onclick = () => {
+  view = 'shelf';
+  $('v-shelf').setAttribute('aria-pressed', 'true');
+  $('v-grid').setAttribute('aria-pressed', 'false');
+  $('note').textContent = 'Spine thickness follows page count, cloth colour follows genre.';
+  render();
+};
+$('v-grid').onclick = () => {
+  view = 'grid';
+  $('v-grid').setAttribute('aria-pressed', 'true');
+  $('v-shelf').setAttribute('aria-pressed', 'false');
+  $('note').textContent = 'Books without a cover get a cloth binding instead.';
+  render();
+};
+$('sort').onchange = e => { sortBy = e.target.value; render(); };
+$('status').onchange = e => { statusFilter = e.target.value; genreFilter = ''; render(); };
+$('genre').onchange = e => { genreFilter = e.target.value; render(); };
+$('minrate').onchange = e => { minRate = +e.target.value; render(); };
+$('q').oninput = e => { query = e.target.value; render(); };
+$('addBtn').onclick = () => openSearch(query.trim(), statusFilter);
+$('records').onclick = () => openRecords();
+$('auth').onclick = async () => {
+  if (!signedIn()) return openSignIn();
+  keepSession(null);
+  applyPermissions();
+  await load();
+  toast('Signed out');
+};
+
+$('export').onclick = () => {
+  const blob = new Blob([JSON.stringify(books, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'bookshelf.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+$('import').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    const parsed = JSON.parse(await f.text());
+    if (!Array.isArray(parsed)) throw new Error('not a list');
+    const have = new Set(books.map(b => b.id));
+    let added = 0;
+    parsed.forEach(b => {
+      if (!b || !b.title) return;
+      books.push({
+        ...b,
+        status: STATUS[b.status] ? b.status : 'read',
+        id: b.id && !have.has(b.id) ? b.id : String(Date.now()) + Math.floor(Math.random() * 997)
+      });
+      added++;
+    });
+    await save();
+    render();
+    toast(`Added ${added} ${added === 1 ? 'book' : 'books'}`);
+  } catch (err) {
+    toast('That file is not a bookshelf export.');
+  }
+  e.target.value = '';
+};
+
+load();
+</script>
+</body>
+</html>
